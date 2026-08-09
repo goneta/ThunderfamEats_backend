@@ -35,6 +35,11 @@ Governs `protected/controllers/` and its subfolders (`booking/`, `cashin/`, `cha
 
 - API controllers return the `{ code, msg, details }` envelope; do not invent per-endpoint
   shapes.
+- **External integration** (customer `interface/*` + merchant `interfacemerchant/*`): two auth
+  layers — a `Bearer` **app key** (JWT registered in `st_option`, signed with `CRON_KEY`) for
+  app-level actions, and a `token` **user/merchant JWT** (from `interface/userLogin` /
+  `interfacemerchant/Login`) for per-account actions. Full guide + per-endpoint request bodies:
+  [`docs/external-api.md`](../../docs/external-api.md).
 - Any API/webhook action must have its route prefix listed in
   `config/front_main.php` → `noCsrfValidationRoutes`, or CSRF validation will reject it.
 - Keep action bodies thin: delegate to components (`C*`) and enqueue side effects as jobs.

@@ -45,6 +45,8 @@ HTTP ─▶ index.php ─▶ front_main.php ─▶ Controller ─▶ Component (
 - [`console.php.md`](console.php.md) — console (CLI) app configuration
 - [`params.php.md`](params.php.md) — app constants + global helper functions
 - [`InterfaceController.php.md`](InterfaceController.php.md) — primary customer/mobile JSON API
+- [`external-api.md`](external-api.md) — external integration guide (`interface/*` customer +
+  `interfacemerchant/*` merchant APIs): auth, conventions, per-endpoint request bodies
 - [`custom.css.md`](custom.css.md) — front-end UI redesign layer (light/dark theming)
 
 New per-file docs should follow the same template (purpose, responsibilities, entry points,

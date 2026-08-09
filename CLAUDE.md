@@ -647,3 +647,34 @@ education→School · takeaway→Takeaway.
   `themes/karenderia_v2/views/store/index.php`,
   `themes/karenderia_v2/assets/css/custom.css`,
   `themes/karenderia_v2/AGENTS.md`, `CLAUDE.md`.
+
+### 2026-07-27 — External API reference doc (`docs/external-api.md`)
+
+**What was added**
+- New reference doc [`docs/external-api.md`](docs/external-api.md) for integrating an external
+  app (e.g. **TqrPay**) with the customer `interface/*` (`InterfaceController`) and merchant
+  `interfacemerchant/*` (`InterfacemerchantController`) APIs. Documents: conventions (POST JSON,
+  `{code,msg,details}` envelope, CSRF-exempt, `*` CORS); the **two auth layers** — a `Bearer`
+  **app key** (JWT registered in `st_option`, signed with `CRON_KEY`, `iss`=domain, validated by
+  `AppIdentity`/`AppMerchantIdentity::verifyToken` + `validateAPIKeys`) for app-level actions,
+  and a `token` **user/merchant JWT** (from `interface/userLogin` / `interfacemerchant/Login`,
+  returned as `details.user_token`) for per-account actions; and the auth flow.
+- **Per-endpoint request bodies** pulled from the actual controllers for the endpoints TqrPay
+  needs: customer — `registerUser`, `userLogin`, `getMerchantInfo` (read merchant+menu),
+  `getProfile`, `saveProfile`, `getAddresses`, `saveClientAddress`, `MyPayments`,
+  `getwalletbalance`, `getNotification`, `firebaseCustomToken`, `aichat`, `PlaceOrder`,
+  `orderHistory`, `orderdetails`; merchant — `getAttributes`, `CreateAccountMerchant`,
+  `CreateMerchantUser`, `getPlan`, `getMerchant`, `ForgotPassword`, `Login`, `UpdateProfile`,
+  `geStoreMenu`, `addCategory`, `createItem`, `getItem`.
+- Cross-linked from `docs/README.md` and `protected/controllers/AGENTS.md`.
+
+**Notes**
+- Documentation only — no code changed. Field names reflect the code exactly, including the
+  `CreateAccountMerchant` `lontitude` spelling and the `interface/orderdetails` (lowercase)
+  action name. The order flow requires a prepared cart (`cart_uuid`) before `PlaceOrder`.
+- Reiterated that the ad-hoc `interfaceai/*` endpoints are **not** in this repo and that the
+  documented APIs never return password hashes/credentials (unlike the `interfaceai` sample).
+
+**Files added / modified**
+- Added: `docs/external-api.md`.
+- Modified: `docs/README.md`, `protected/controllers/AGENTS.md`, `CLAUDE.md`.
