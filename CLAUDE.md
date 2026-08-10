@@ -678,3 +678,21 @@ education→School · takeaway→Takeaway.
 **Files added / modified**
 - Added: `docs/external-api.md`.
 - Modified: `docs/README.md`, `protected/controllers/AGENTS.md`, `CLAUDE.md`.
+
+### 2026-07-27 — external-api.md: cart flow + full merchant menu management
+
+**What was added**
+- Extended `docs/external-api.md` with the **cart flow** (`interface/*`): `addCartItems`
+  (incl. the `item_addons[]` one/many structure), `getCart`/`getCartCheckout`,
+  `updateCartItems`, `removeCartItem`, `clearCart` — covering the full "add items → checkout →
+  `PlaceOrder`" journey end-to-end.
+- Added the remaining **merchant menu management** (`interfacemerchant/*`, `token` auth):
+  categories (`getCategoryList`, `getCategory`, `deleteCategory`), items (`deleteItem`), prices
+  (`getPriceAttributes`, `getPriceList`, `getPrice`, `createItemPrice`, `deletePrice`), addon
+  categories (`getAddonCategoryList`, `getAddonCategory`, `addAddonCategory`,
+  `deleteAddonCategory`), addon items (`addAddonItem`, `getAddonItem`, `deleteAddonItem`,
+  `setAddonItemAvailable`), item↔addon links (`getAddonlist`, `itemAddonCreate`, `getItemAddon`,
+  `deleteItemAddon`), and availability (`saveAvailability`).
+- Generated a **7-page PDF** of the request-parameter reference (built with reportlab from the
+  same content) and delivered it to the owner for hand-off. Doc-only; field names verified
+  against the controllers.
