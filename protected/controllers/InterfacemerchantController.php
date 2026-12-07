@@ -5776,6 +5776,17 @@ class InterfacemerchantController extends InterfacemerchantCommon
             $model = CMerchants::getByUUID($merchant_uuid);
             $this->code = 1;
             $this->msg = "Ok";
+            // Return only the public registration identity fields. Serializing the
+            // ActiveRecord directly would expose internal merchant configuration.
+            $this->details = array(
+                'merchant' => array(
+                    'merchant_uuid' => $model->merchant_uuid,
+                    'restaurant_name' => $model->restaurant_name,
+                    'restaurant_slug' => $model->restaurant_slug,
+                    'merchant_type' => $model->merchant_type,
+                    'status' => $model->status,
+                ),
+            );
 
         } catch (Exception $e) {
             $this->msg = t($e->getMessage());

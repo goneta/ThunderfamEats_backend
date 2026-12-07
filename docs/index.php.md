@@ -13,7 +13,8 @@ rewrite rules).
 - Locate and require the bundled Yii framework (`framework/yiilite.php`).
 - Load environment secrets and constants from `k-config.php` **before** anything else.
 - Load the web application config (`protected/config/front_main.php`).
-- Set the `YII_DEBUG` flag.
+- Set the production-safe `YII_DEBUG` fallback (false); local environments can
+  override it from the ignored `k-config.php` before the fallback is reached.
 - Create and run the Yii web application.
 
 ## Architecture overview
@@ -56,8 +57,7 @@ Boots the full framework and application; opens the DB connection lazily on firs
 
 ## Security considerations
 
-- `YII_DEBUG` is currently set to `true`. **In production this must be `false`** — debug mode
-  leaks stack traces and file paths (already visible in `protected/runtime/application.log`).
+- Debug mode must remain off in production because it can expose stack traces and file paths.
 - Do not add secrets here; they belong in the git-ignored `k-config.php`.
 
 ## Error handling
@@ -71,11 +71,12 @@ Uses `yiilite.php` (the concatenated, optimized single-file build) rather than `
 
 ## Known limitations
 
-- Hardcoded debug flag; no per-environment switch beyond editing the file.
+- Local debugging requires setting `YII_DEBUG` in the ignored `k-config.php`.
 
 ## Future improvements
 
-- Drive `YII_DEBUG` from an environment variable / `k-config.php` constant.
+- Consider a centralized environment configuration mechanism if deployment environments need
+  more than the existing `k-config.php` override.
 
 ## Related files
 

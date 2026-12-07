@@ -66,9 +66,10 @@ root boots it via `config/front_main.php`.
 
 ## Verification
 
-No automated test suite is present. Verify changes by exercising the affected endpoint or
-page against a local DB (seed from `karenderia.sql`) and checking `protected/runtime/
-application.log` for errors. Add tests here when a framework is introduced.
+No general application test suite is present. The CinetPay gateway has a standalone pure-logic
+runner at `modules/cinetpay/tests/run-tests.php`; PHP CLI is required. Verify other changes by
+exercising the affected endpoint or page against a local DB (seed from `karenderia.sql`) and
+checking `protected/runtime/application.log`. Add broader tests when a framework is introduced.
 
 ## Child DOX Index
 

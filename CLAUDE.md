@@ -65,7 +65,8 @@ each area. Per-file docs: [`docs/README.md`](docs/README.md).
 - Before editing, read the DOX chain from root to the target path (see `AGENTS.md`).
 - New API/webhook routes must be added to `noCsrfValidationRoutes` in `front_main.php`.
 - Verify by exercising the affected page/endpoint against a local DB (seed from
-  `karenderia.sql`) and checking `protected/runtime/application.log`. No automated tests exist.
+  `karenderia.sql`) and checking `protected/runtime/application.log`. A standalone CinetPay
+  pure-logic runner exists; there is no general application test suite.
 - Update the relevant `docs/*.md`, the owning `AGENTS.md`, and append a Change Log entry here.
 
 ## Security considerations
@@ -75,7 +76,8 @@ each area. Per-file docs: [`docs/README.md`](docs/README.md).
 - `.gitignore` blocks `.env*` (except `*.sample`), `*.pem`/`*.key`/`*.p12`/`*.keystore`,
   `*firebase-adminsdk*.json`, `google-services.json`, `karenderia.sql`, `upload/`, backups,
   `protected/runtime/*` and `phpinfo.php`. Verify new config with `git check-ignore`.
-- `YII_DEBUG` is `true` in both `index.php` files — must be `false` in production.
+- Both web entry points now default `YII_DEBUG` to `false`; local development can override it in
+  ignored `k-config.php`.
 - Firebase **service-account private keys** exist under the (ignored) `upload/` and `backup1/`
   trees. They are excluded from git but remain on disk and were exposed via a public upload
   path — **rotate them** (see Known issues).
@@ -85,10 +87,9 @@ each area. Per-file docs: [`docs/README.md`](docs/README.md).
 - **Exposed secrets (rotate):** the working tree's live `k-config.php` DB password and
   `CRON_KEY`, plus Firebase admin-SDK JSON keys under `upload/`, were present in plaintext.
   Excluded from git, but should be rotated since they lived in a servable path.
-- `YII_DEBUG = true` in production entry points (info disclosure).
-- `phpinfo.php` present at repo root (info disclosure) — excluded from git; delete from the
-  server.
-- No automated tests.
+- `phpinfo.php` is git-ignored and absent from this checkout; confirm it is absent from deployed
+  hosts as well.
+- No general application test suite; only the standalone CinetPay pure-logic runner exists.
 - No Composer/dependency manager at root; framework and libs are vendored, so the blanket
   `*.pem`/`*.key` ignore also excludes vendored CA bundles (e.g. razorpay `cacert.pem`) that
   some HTTP clients expect — re-add per-library if SSL verification fails.
@@ -107,9 +108,10 @@ each area. Per-file docs: [`docs/README.md`](docs/README.md).
 ## Pending tasks / Future roadmap
 
 - Rotate all exposed credentials (DB, `CRON_KEY`, Firebase service accounts).
-- Set `YII_DEBUG = false` and remove `phpinfo.php` on the server.
+- Remove the ignored `phpinfo.php` endpoint from the live server if present.
 - Expand per-file `docs/*.md` coverage to remaining key controllers/components.
-- Introduce automated tests and, ideally, Composer-managed dependencies.
+- Expand automated tests beyond the CinetPay pure-logic runner and, ideally, add Composer-managed
+  dependency metadata.
 - Consider Git LFS or a separate store for large media if any binaries must be versioned.
 
 ## Database changes
@@ -129,7 +131,7 @@ each area. Per-file docs: [`docs/README.md`](docs/README.md).
 - Copy `k-config.sample.php` → `k-config.php` and fill real values on each environment.
 - Ensure `framework/` and vendored libs are present (they are committed).
 - Run the `processjobs` worker continuously / on a short cron interval, plus the scheduled
-  `Process*` commands. Set `YII_DEBUG = false`.
+  `Process*` commands. Keep `YII_DEBUG=false` on public hosts.
 
 ---
 
@@ -739,3 +741,61 @@ education→School · takeaway→Takeaway.
   test customer/merchant credentials and a target host. No credentials were added to the repo.
 - Next: provide a test host and credentials through an approved secret channel if live endpoint
   verification is required; decide whether to tighten the identified route-level auth gaps.
+### 2026-12-07 — Fix merchant lookup response
+
+**What changed and why**
+- Fixed `interfacemerchant/getMerchant`: it previously set a successful response after loading
+  the merchant but left `details` empty, so callers received no lookup result.
+- The response now contains a deliberately limited `details.merchant` object with the UUID,
+  restaurant name/slug, merchant type, and status. It avoids exposing the complete merchant
+  ActiveRecord and its internal configuration fields.
+- Updated the external API guide and controller reference to document the corrected response.
+
+**Files modified**
+- `protected/controllers/InterfacemerchantController.php`
+- `docs/external-api.md`
+- `docs/InterfacemerchantController.php.md`
+- `CLAUDE.md`
+
+**Architecture / security decisions**
+- Kept the endpoint and form field unchanged; only its previously empty success payload is now
+  populated with an allowlisted set of merchant identity fields.
+- No database schema, authentication, payment, or service/tag behavior changed.
+
+**Verification / remaining work**
+- PHP CLI is not installed in this environment, so PHP lint and the standalone CinetPay test
+  runner could not be executed. Run both in the project PHP environment before deployment.
+- The external API still requires a valid back-office app key for a live smoke test.
+- Suggested next step: verify `getMerchant` with an existing UUID and an unknown UUID on staging;
+  confirm success returns the documented object and the missing UUID returns the normal error
+  envelope.
+
+### 2026-12-07 — Default both web apps to production-safe debug mode
+
+**What changed and why**
+- Changed the front and back-office entry points to default `YII_DEBUG` to `false`. They
+  previously enabled debug output unconditionally unless another bootstrap pre-defined it,
+  exposing stack traces and paths in a public deployment.
+- Added an explicit `YII_DEBUG=false` placeholder to `k-config.sample.php`; local developers can
+  set it to true in their ignored `k-config.php` when needed.
+- Updated bootstrap, deployment, and Firebase/AI integration documentation plus this journal.
+
+**Files modified**
+- `index.php`, `backoffice/index.php`, `k-config.sample.php`
+- `docs/index.php.md`, `docs/deploy-troubleshooting.md`,
+  `docs/ai-gateway-and-firebase-token.md`, `docs/k-config.sample.php.md`, `CLAUDE.md`
+
+**Architecture / security decisions**
+- Retained a pre-definition override so each environment can set debug mode before the app
+  starts, while the committed default is safe for public hosts.
+
+**Verification / remaining work**
+- Confirmed both entry points now fall back to false and the sample config explicitly defines
+  false. PHP CLI is unavailable here, so PHP lint could not run.
+- Confirm the ignored `phpinfo.php` endpoint is absent from the live server, rotate previously
+  exposed credentials, and keep production `k-config.php` at `YII_DEBUG=false`.
+- The repository audit also found and corrected stale theme guidance that described the
+  implemented home category → `st_tags` merchant-filter flow as unfinished.
+- Updated `protected/AGENTS.md` and the current project summary to distinguish the standalone
+  CinetPay checks from the absence of a general application test suite.
+- Additional file updated: `themes/karenderia_v2/AGENTS.md`.

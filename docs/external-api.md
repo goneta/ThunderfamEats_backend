@@ -343,10 +343,17 @@ for membership 2).
 
 #### `getMerchant` — **FORM POST** field `merchant_uuid=<uuid>`
 
-The current action looks up the merchant but does not attach the model to `details`; callers
-should not expect a merchant record in the success response. Use the customer
-`interface/getMerchantInfo?slug=...` action to read the public merchant profile and menu. Treat
-this as a lookup/validation action only until the controller response is corrected.
+Returns a limited merchant identity object in `details.merchant`: `merchant_uuid`,
+`restaurant_name`, `restaurant_slug`, `merchant_type`, and `status`. The action deliberately
+does not serialize the full ActiveRecord because that includes internal account/configuration
+fields. Use the customer `interface/getMerchantInfo?slug=...` action to read the public merchant
+profile and menu.
+
+```json
+{
+  "merchant_uuid": "<merchant uuid>"
+}
+```
 
 #### `ForgotPassword` — **FORM POST** field `email_address=owner@chezalex.com`. Triggers the reset email; returns `details.uuid`.
 

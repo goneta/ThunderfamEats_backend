@@ -100,8 +100,7 @@ included because Yii publishes its asset bundles there and fails the same way.)
 - [ ] `curl` `/interface/getAttributes` returns `{"code":1,...}` — not a 302.
 - [ ] Maps are configured (provider + key + `default_lat`/`default_lng`) so the
       app's location screen can render.
-- [ ] `YII_DEBUG` is `false` in `index.php` and `backoffice/index.php` before the
-      host is publicly reachable — it currently defaults to `true`, which serves
-      full stack traces (file paths and source) to anonymous visitors.
+- [ ] Confirm `YII_DEBUG` remains `false` in production `k-config.php`; both entry points
+      default to `false` when the constant is not set.
 - [ ] For chat + AI: see `docs/ai-gateway-and-firebase-token.md`
       (`FIREBASE_SA_JSON_PATH`, `TFE_AI_API_KEY`).

@@ -76,10 +76,13 @@ CSS/JS are enqueued by `protected/components/AssetsFrontBundle.php` (the `front-
   subtitle (no wordmark — that now lives in the nav), the preserved `component-auto-complete`
   search, a 10-card service category grid (`.tf-cat`, green/blue/orange/red, inline-SVG icons)
   and a 4-item trust bar (`.tf-trust`). **FR/EN copy** is selected in the view via
-  `$tfFr = stripos(Yii::app()->language,'fr')===0`. The category cards are `href="javascript:;"`
-  placeholders — wiring them to per-service merchant listings needs the platform's service-code
-  taxonomy and a feed filter (not yet built). The advantage cards below stay filled
-  red/yellow/blue.
+  `$tfFr = stripos(Yii::app()->language,'fr')===0`. Each category card links to
+  `/store/restaurants?tag=<card-code>`; `StoreController::actionRestaurants` and
+  `CMerchantListingV1::serviceTagMap()` resolve that code to backend `st_tags.tag_name` values,
+  and the location-based feed applies the existing `filters.tags` merchant filter. This keeps
+  `st_tags` categorization separate from `st_services` service availability. Merchant/tag
+  assignments update dynamically from admin data; changing a card's semantic tag mapping still
+  requires updating the single code map. The advantage cards below stay filled red/yellow/blue.
 - **feed.php note:** the real results route is `StoreController::actionRestaurants`, which
   passes `tabs_suggestion` / `responsive` / `place_details`. The bare `actionFeed`
   (`/store/feed`) renders the same view without those vars and 500s under `YII_DEBUG` — a

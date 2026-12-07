@@ -23,6 +23,7 @@ Define the constants the application requires at the very start of boot (before 
 | `BACKOFFICE_FOLDER` | directory name of the admin app (`backoffice`) |
 | `CRON_KEY` | shared secret guarding cron/task endpoints |
 | `DEMO_MODE` / `DEMO_MERCHANT` | demo restrictions |
+| `YII_DEBUG` | debug output; false in the committed template, override only in local `k-config.php` when debugging |
 
 ## Setup / entry points
 
@@ -46,6 +47,7 @@ None. Pure `define()` calls; must run before Yii and before any config that refe
 - Use a long random `CRON_KEY` (e.g. `bin2hex(random_bytes(16))`).
 - Keep `DEMO_MODE = false` in production.
 - Restrict the DB user to the minimum required privileges.
+- Keep `YII_DEBUG` false on public hosts; both web entry points use false as their fallback.
 
 ## Known limitations
 

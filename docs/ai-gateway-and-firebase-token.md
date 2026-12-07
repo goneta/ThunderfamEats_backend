@@ -159,7 +159,7 @@ No route/CSRF change needed: `interface/*` is already in
 - [ ] Check `protected/runtime/application.log` for `application.interface.aichat`
       errors on provider failures.
 - [ ] Deploy `firestore.rules` only after `firebaseCustomToken` returns tokens.
-- [ ] Ensure `YII_DEBUG` is `false` in production `index.php`.
+- [ ] Ensure `YII_DEBUG` is `false` in production `k-config.php` (the entry point defaults to false).
 
 ## Security notes
 

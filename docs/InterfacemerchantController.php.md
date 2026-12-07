@@ -74,9 +74,9 @@ behavior when changing them. There is no general automated controller test suite
 
 - This is a large legacy controller with many action naming conventions and inconsistent input
   parsing; verify each action instead of assuming a common DTO.
-- `getMerchant` currently loads a merchant by `merchant_uuid` but does not assign the model to
-  `details`; callers should not rely on it returning a merchant record. Use the customer
-  `interface/getMerchantInfo` route to read a merchant menu. See [`external-api.md`](external-api.md).
+- `getMerchant` returns only merchant identity fields; it does not return the full profile or
+  menu. Use the customer `interface/getMerchantInfo` route for the public merchant profile/menu.
+  See [`external-api.md`](external-api.md).
 - The `Login` action is not included in the app-key access-rule list, as noted above.
 
 ## Future improvements
