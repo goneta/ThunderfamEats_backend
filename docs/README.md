@@ -8,6 +8,7 @@ complements the binding `AGENTS.md` (DOX) contracts. Start here, then drill into
 
 - **DOX / `AGENTS.md`** — binding per-directory contracts. Root: [`/AGENTS.md`](../AGENTS.md).
 - **`docs/*.md`** — per-file reference docs (this folder), named `<filename>.md`.
+- [`AGENTS.md`](AGENTS.md) — local documentation contract and maintenance workflow.
 - **`CLAUDE.md`** — [engineering journal & change log](../CLAUDE.md). Append an entry per change.
 
 ## Architecture at a glance
@@ -45,8 +46,10 @@ HTTP ─▶ index.php ─▶ front_main.php ─▶ Controller ─▶ Component (
 - [`console.php.md`](console.php.md) — console (CLI) app configuration
 - [`params.php.md`](params.php.md) — app constants + global helper functions
 - [`InterfaceController.php.md`](InterfaceController.php.md) — primary customer/mobile JSON API
+- [`InterfacemerchantController.php.md`](InterfacemerchantController.php.md) — merchant API controller
 - [`external-api.md`](external-api.md) — external integration guide (`interface/*` customer +
   `interfacemerchant/*` merchant APIs): auth, conventions, per-endpoint request bodies
+- [`ThunderfamEats-External-API.pdf`](ThunderfamEats-External-API.pdf) — printable TqrPay request reference
 - [`custom.css.md`](custom.css.md) — front-end UI redesign layer (light/dark theming)
 
 New per-file docs should follow the same template (purpose, responsibilities, entry points,

@@ -696,3 +696,46 @@ education→School · takeaway→Takeaway.
 - Generated a **7-page PDF** of the request-parameter reference (built with reportlab from the
   same content) and delivered it to the owner for hand-off. Doc-only; field names verified
   against the controllers.
+
+### 2026-12-07 — Restore API hand-off PDF and reconcile local checkout
+
+**What changed and why**
+- Fast-forwarded the local `main` checkout to GitHub `main` after finding it was two commits
+  behind; this brought in the already-published external API guide and its cart/menu-management
+  additions.
+- Generated the printable API reference from `docs/external-api.md` and stored it at
+  `docs/ThunderfamEats-External-API.pdf` so the PDF remains with its canonical Markdown source.
+- Audited the documented actions against `InterfaceCommon::accessRules()`,
+  `InterfacemerchantCommon::accessRules()`, and the controller bodies. Corrected `PlaceOrder`
+  optional fields, marked JSON versus form/query transport per action (including cart updates,
+  order history, and merchant lookup/menu actions), and documented current access-rule gaps.
+  Clarified that merchant `getMerchant` currently returns no record in `details`;
+  `interface/getMerchantInfo` is the public merchant/menu read.
+- Added the `docs/AGENTS.md` documentation contract and a per-file reference for
+  `InterfacemerchantController.php`; cross-linked both controller references and the PDF in the
+  documentation indexes.
+
+**Files added / modified**
+- Added: `docs/AGENTS.md`, `docs/InterfacemerchantController.php.md`,
+  `docs/ThunderfamEats-External-API.pdf`.
+- Modified: `AGENTS.md`, `docs/README.md`, `docs/external-api.md`,
+  `docs/InterfaceController.php.md`, `CLAUDE.md`.
+
+**Implementation and security notes**
+- No PHP behavior was changed. The Markdown guide remains authoritative; the PDF is a generated
+  derivative.
+- The route-level auth audit found that several customer cart/read routes and merchant `Login`
+  are not covered by their controllers' app-key rule lists. `getCartCheckout` and order/profile
+  actions do require customer auth; merchant menu actions require merchant auth. This is
+  documented as current behavior and needs an owner decision before any auth policy changes.
+- The `getMerchant` merchant action looks up a model but does not return it. Integrations should
+  use `interface/getMerchantInfo` for the menu until the lookup contract is intentionally fixed.
+
+**Verification and remaining work**
+- Verified the guide's controller action names and selected request fields against the checked-in
+  code; confirmed the generated 8-page PDF parses and contains the `lontitude`, lowercase
+  `orderdetails`, `cart_uuid`, `payment_method`, and merchant menu-management sections.
+- Live API smoke tests remain pending: they require an approved non-production API key plus
+  test customer/merchant credentials and a target host. No credentials were added to the repo.
+- Next: provide a test host and credentials through an approved secret channel if live endpoint
+  verification is required; decide whether to tighten the identified route-level auth gaps.

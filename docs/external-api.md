@@ -12,9 +12,19 @@ backend. Owning contracts: [`protected/controllers/AGENTS.md`](../protected/cont
 
 ## 1. Conventions
 
-- **Transport:** HTTPS. Requests are `POST` with `Content-Type: application/json`; parameters
-  go in the **JSON body** (controllers read the raw body into `$this->data`). A few read
-  endpoints also accept **GET query** params — noted per endpoint.
+- **Transport:** HTTPS. Use `POST` for mutations. Actions that read `$this->data` accept
+  `Content-Type: application/json`. Several legacy actions call `Yii::app()->input->post()` or
+  `request->getPost()` directly and read PHP form fields instead; those endpoints are marked
+  **FORM POST** and must use `application/x-www-form-urlencoded` (or multipart form data).
+  Read endpoints may accept GET query parameters, as noted per endpoint. Sending JSON to a
+  form-only action leaves its `$_POST` fields empty.
+- Example **FORM POST** (replace all placeholders; keep the merchant token server-side):
+  ```sh
+  curl --location 'https://<host>/interfacemerchant/getItem' \
+    --header 'Authorization: token <MERCHANT_TOKEN>' \
+    --header 'Content-Type: application/x-www-form-urlencoded' \
+    --data-urlencode 'id=<ITEM_TOKEN>'
+  ```
 - **Response envelope:** every response is
   ```json
   { "code": 1, "msg": "Ok", "details": { ... } }
@@ -33,7 +43,7 @@ server domain). The `Authorization` **scheme keyword** selects the layer:
 
 | Layer | Header | Verified by | Needed for |
 |-------|--------|-------------|------------|
-| **App key** | `Authorization: Bearer <APP_KEY>` | `AppIdentity::verifyToken` / `AppMerchantIdentity::verifyToken` | app-level endpoints (login, signup, feeds, attributes, `getMerchant`) |
+| **App key** | `Authorization: Bearer <APP_KEY>` | `AppIdentity::verifyToken` / `AppMerchantIdentity::verifyToken` | actions specifically listed in the controller app-key rules (signup, feeds, attributes, merchant lookup) |
 | **User/Merchant token** | `Authorization: token <USER_TOKEN>` | `AppIdentity::verifyCustomer` / `AppMerchantIdentity::verifyMerchant` | per-customer / per-merchant endpoints (orders, profile, menu management) |
 
 ### 2.1 App key (Bearer)
@@ -48,9 +58,10 @@ server-signed JWT. Send it back as `Authorization: token <user_token>` on custom
 You never build this JWT yourself.
 
 ### 2.3 Merchant token — from login
-`POST interfacemerchant/Login` (with the Bearer app key) returns `details.user_token`, the
-merchant JWT. Send it as `Authorization: token <merchant_token>` on authenticated merchant
-endpoints.
+`POST interfacemerchant/Login` with the merchant username and password returns
+`details.user_token`, the merchant JWT. The current merchant access rules do not include the
+`Login` action in the app-key list. Send the returned token as
+`Authorization: token <merchant_token>` on authenticated merchant endpoints.
 
 ### 2.4 Auth flow (TqrPay)
 ```
@@ -61,15 +72,33 @@ endpoints.
   TqrPay ───────────────────────────▶ interface/orderHistory, PlaceOrder, …
 ```
 
+### 2.5 Route-level authentication in this repository
+
+The `accessControl` rules are action lists, not a blanket check for every action. In the current
+code, the customer profile, saved-address/payment, notifications, wallet-balance, AI/Firebase,
+`PlaceOrder`, and order-history/detail actions require a customer token. `registerUser`,
+`userLogin`, `getMerchantFeed`, and `getAttributes` are in the customer app-key list.
+
+`getMerchantInfo`, `addCartItems`, `getCart`, `updateCartItems`, `removeCartItem`, and
+`clearCart` are not in those customer access-rule lists; `getCartCheckout` is in the
+customer-token list. On the merchant side, signup/lookups (`getAttributes`, `ForgotPassword`,
+`CreateAccountMerchant`, `getMerchant`, `CreateMerchantUser`, `getPlan`) are in the app-key list;
+profile/menu actions are in the merchant-token list. `Login` is not in the merchant app-key
+list, though it validates the supplied merchant credentials.
+
+Do not assume an app key is checked for actions omitted from the lists. These are observations
+of the current rules, not a recommendation to expose unauthenticated routes. Review and tighten
+route access on the server if every integration request must require an app key.
+
 ---
 
 ## 3. Customer API — `interface/*` (`InterfaceController`)
 
 Base: `https://<host>/interface/<action>`
 
-### App-level (Bearer app key)
+### Signup, login, and merchant reads
 
-#### `registerUser` — sign a customer up
+#### `registerUser` — sign a customer up (Bearer app key required by current access rules)
 Body:
 ```json
 {
@@ -85,20 +114,21 @@ Required: `first_name`, `last_name`, `email_address`, `mobile_prefix`, `mobile_n
 verification is on, the account is created `pending` and a code is sent (verify via
 `verifyCodeSignup`).
 
-#### `userLogin` — obtain the user token
+#### `userLogin` — obtain the user token (JSON POST; Bearer app key required by current access rules)
 Body: `{ "username": "alex@example.com", "password": "secret123", "local_id": "" }`
 → `details.user_token` (use as `Authorization: token …`), plus `details.user_data`,
 `details.user_settings`.
 
-#### `getMerchantInfo` — read a merchant + its menu (customer/public view)
-**GET** with query string (send the Bearer app key):
+#### `getMerchantInfo` — read a merchant + its menu (public view; not access-rule protected)
+**GET** with query string:
 ```
 GET /interface/getMerchantInfo?slug=<merchant-slug>&latitude=<lat>&longitude=<lng>&currency_code=<cur>
 ```
 Params: `slug` (required, the merchant slug), optional `place_id`, `cart_uuid`, `currency_code`,
 `latitude`, `longitude`, `state_id`, `city_id`, `area_id`, `postal_id`. Returns merchant info,
-opening hours and menu. (`getMerchantFeed` lists/searches merchants; `getMerchantInfo` is the
-single-merchant + menu read.)
+opening hours and menu. This action is not in the current `InterfaceCommon::accessRules()`
+app-key or customer-token lists. (`getMerchantFeed` lists/searches merchants; `getMerchantInfo`
+is the single-merchant + menu read.)
 
 ### Customer-authenticated (`Authorization: token <user_token>`)
 
@@ -139,11 +169,14 @@ number changes. Avatar: either a base64 `file_data` (+`image_type`) OR a pre-upl
 `address_uuid` empty = create; set it to update. `latitude`/`longitude`/`place_id` live inside
 `data`.
 
-#### `MyPayments` — optional `{ "exclude": "<provider_to_hide>" }`. Returns saved payment methods + `default_payment_uuid`.
+#### `MyPayments` — optional **FORM POST** field `exclude=<provider_to_hide>`. Returns saved payment methods + `default_payment_uuid`.
+
+The action reads `exclude` through Yii's POST form accessor; omit it unless you need to hide a
+provider, or send it as a form field rather than assuming it is read from the decoded JSON body.
 
 #### `getwalletbalance` — no body. Returns `{ "total": "…" }` (digital-wallet balance).
 
-#### `getNotification` — optional `{ "page": 1 }` (20 per page). Returns the paginated notifications.
+#### `getNotification` — optional `page` query parameter or **FORM POST** field (20 per page). Example: `GET /interface/getNotification?page=1`.
 
 #### `firebaseCustomToken` — no body. Returns `{ "token": "<firebase custom token>" }` (uid = client_uuid; valid 1h). Requires `FIREBASE_SA_JSON_PATH` configured server-side.
 
@@ -164,6 +197,10 @@ The order is created from a **cart** identified by a `cart_uuid`. Typical end-to
 3. `getCart` / `getCartCheckout` (review totals; optionally with a delivery address).
 4. `updateCartItems` / `removeCartItem` / `clearCart` as needed.
 5. `PlaceOrder` with the `cart_uuid`.
+
+In the current customer access rules, `getCartCheckout` and `PlaceOrder` require a customer
+token. The cart-add, direct-cart-read, update, remove, and clear actions are not listed in those
+rules, so they do not receive the same route-level customer-token check.
 
 #### `addCartItems` — add (or edit) one line item
 ```json
@@ -214,31 +251,35 @@ The order is created from a **cart** identified by a `cart_uuid`. Typical end-to
   "currency_code": "XOF",
   "latitude": null, "longitude": null,
   "place_data": { "address_uuid": "<delivery address uuid>" },
-  "payload": ["items","summary","total","delivery_fee","service_fee","tax","tips","discount"]
+  "payload": ["items","merchant_info","service_fee","delivery_fee","packaging","tax","tips","checkout","discount","summary","total"]
 }
 ```
 `cart_uuid` required. Provide `place_id`/`place_data.address_uuid` (or `latitude`/`longitude`) to
 compute delivery fee/distance for the chosen address. `payload` selects which sections to return
-(omit for all). `getCartCheckout` is an alias of `getCart`.
+(omit for all); supported sections also include `distance_local_new`, `card_fee`, `points`, and
+`points_discount`. `getCartCheckout` delegates to `getCart`.
 
-#### `updateCartItems` — change a line quantity
-`{ "cart_uuid": "<cart uuid>", "cart_row": "<row id>", "item_qty": 3 }`
+#### `updateCartItems` — change a line quantity (**FORM POST**)
+Fields: `cart_uuid=<cart uuid>`, `cart_row=<row id>`, `item_qty=3`.
 
-#### `removeCartItem` — remove a line
-`{ "cart_uuid": "<cart uuid>", "row": "<row id>" }` (clears the cart if it becomes empty)
+#### `removeCartItem` — remove a line (**FORM POST**)
+Fields: `cart_uuid=<cart uuid>`, `row=<row id>` (clears the cart if it becomes empty).
 
-#### `clearCart` — empty the cart
-`{ "cart_uuid": "<cart uuid>" }`
+#### `clearCart` — empty the cart (**FORM POST**)
+Field: `cart_uuid=<cart uuid>`.
 
 #### `PlaceOrder` — place an order from a prepared cart
 ```json
 {
   "cart_uuid": "<cart uuid>",
-  "payment_uuid": "<saved payment uuid or gateway selection>",
+  "payment_uuid": "",
+  "payment_method": "cod",
+  "payment_method_merchant_id": 0,
   "address_uuid": "<delivery address uuid>",
   "currency_code": "XOF",
   "use_digital_wallet": 0,
   "payment_change": 0,
+  "include_utensils": 0,
   "local_id": "",
   "return_url": "https://tqrpay.example/callback",
   "room_uuid": "", "table_uuid": "", "guest_number": 0
@@ -246,9 +287,12 @@ compute delivery fee/distance for the chosen address. `payload` selects which se
 ```
 The order is built from the existing **cart** (`cart_uuid`) created via the cart flow above.
 `return_url` is used by redirect-based gateways. `room_uuid`/`table_uuid`/`guest_number` are for
-room-service / dine-in flows.
+room-service / dine-in flows. Use either a saved `payment_uuid` (then omit or leave
+`payment_method` empty) or use the controller's limited direct-selection fallback with
+`payment_method` plus `payment_method_merchant_id` (`cod`, `razorpay`, `bank`, or `paypal`).
+`include_utensils` is an optional 0/1 flag.
 
-#### `orderHistory` — optional `{ "page": 1, "q": "", "order_tab": "active" }`. Paginated order list; `order_tab` groups statuses (e.g. `active`).
+#### `orderHistory` — optional **FORM POST** fields `page=1`, `q=`, `order_tab=active`. Paginated order list; `order_tab` groups statuses (e.g. `active`).
 
 #### `orderdetails` — `{ "order_uuid": "<order uuid>", "payload": ["merchant_info","items","summary","total"] }`. `order_uuid` required; `payload` selects which sections to include (omit for all).
 
@@ -258,7 +302,7 @@ room-service / dine-in flows.
 
 Base: `https://<host>/interfacemerchant/<action>`
 
-### App-level (Bearer app key) — registration & lookups
+### Signup and merchant lookup actions (Bearer app key where current access rules require it)
 
 #### `getAttributes` — no body. Returns config for the signup/app (languages, currency/money
 config, membership programs, services, country/phone defaults…). Call this first to populate
@@ -295,15 +339,24 @@ membership programs that let the merchant pick services.
 → `details.merchant_uuid` + `details.redirect` (`choose_plan` for membership 1, `getbacktoyou`
 for membership 2).
 
-#### `getPlan` — `{ "merchant_uuid": "<uuid>" }`. Returns subscription plans/details for the plan-selection step.
+#### `getPlan` — **FORM POST** field `merchant_uuid=<uuid>`. Returns subscription plans/details for the plan-selection step.
 
-#### `getMerchant` — `{ "merchant_uuid": "<uuid>" }`. Returns the merchant record (lookup).
+#### `getMerchant` — **FORM POST** field `merchant_uuid=<uuid>`
 
-#### `ForgotPassword` — `{ "email_address": "owner@chezalex.com" }`. Triggers the reset email; returns `details.uuid`.
+The current action looks up the merchant but does not attach the model to `details`; callers
+should not expect a merchant record in the success response. Use the customer
+`interface/getMerchantInfo?slug=...` action to read the public merchant profile and menu. Treat
+this as a lookup/validation action only until the controller response is corrected.
 
-#### `Login` — obtain the merchant token
-`{ "username": "owner@chezalex.com", "password": "secret123" }` → `details.user_token` (use as
+#### `ForgotPassword` — **FORM POST** field `email_address=owner@chezalex.com`. Triggers the reset email; returns `details.uuid`.
+
+#### `Login` — obtain the merchant token (**FORM POST**; no app-key access rule)
+Fields: `username=owner@chezalex.com`, `password=<password>` → `details.user_token` (use as
 `Authorization: token …`), plus `user_data`, `menu_access`, `app_settings`.
+
+The current merchant access rules do not put `Login` in the Bearer app-key action list; the
+action authenticates the supplied merchant credentials. Keep credentials private and apply
+server-side rate limiting to this route.
 
 ### Merchant-authenticated (`Authorization: token <merchant_token>`)
 
@@ -346,25 +399,25 @@ or `featured_filename`+`upload_path`.
 `id` = empty to create, or the item's `item_token` to update. `translation_data` is optional
 multi-language name/description.
 
-#### `getItem` — `{ "id": "<item_token>" }`. Returns the item (with category, price, addons, attributes).
+#### `getItem` — **FORM POST** field `id=<item_token>`. Returns the item (with category, price, addons, attributes).
 
-#### `deleteItem` — `{ "id": "<item_token>" }`. Deletes the item.
+#### `deleteItem` — **FORM POST** field `id=<item_token>`. Deletes the item.
 
 **Categories**
 
 #### `getCategoryList` — no body. Returns categories + `unit` (sizes) + `item_featured` options (helpers for the item form).
 
-#### `getCategory` — `{ "cat_id": <id> }`. Returns one category (incl. selected dishes + translations).
+#### `getCategory` — **FORM POST** field `cat_id=<id>`. Returns one category (incl. selected dishes + translations).
 
-#### `deleteCategory` — `{ "cat_id": <id> }` (or `{ "id": <id> }`). Deletes the category.
+#### `deleteCategory` — **FORM POST** field `cat_id=<id>` (the action also accepts `id=<id>`). Deletes the category.
 
 **Item prices / sizes** (`AR_item_relationship_size`)
 
 #### `getPriceAttributes` — no body. Returns `unit` (size list) + `discount_type` options for the price form.
 
-#### `getPriceList` — `{ "id": "<item_token>" }`. Returns the item's price rows.
+#### `getPriceList` — **FORM POST** field `id=<item_token>`. Returns the item's price rows.
 
-#### `getPrice` — `{ "item_size_id": <id> }`. Returns one price row.
+#### `getPrice` — **FORM POST** field `item_size_id=<id>`. Returns one price row.
 
 #### `createItemPrice` — create/update a price/size row
 ```json
@@ -384,13 +437,13 @@ multi-language name/description.
 `item_size_id` = 0 to create, or the row id to update. `size_id` links a size from
 `getPriceAttributes` (0 for a single/default price). `discount_type` from `getPriceAttributes`.
 
-#### `deletePrice` — `{ "item_uuid": "<item_token>", "item_size_id": <id> }`. Deletes a price row.
+#### `deletePrice` — **FORM POST** fields `item_uuid=<item_token>`, `item_size_id=<id>`. Deletes a price row.
 
 **Addon (option) categories** (`AR_subcategory`)
 
 #### `getAddonCategoryList` — no body. Returns all addon categories.
 
-#### `getAddonCategory` — `{ "subcat_id": <id> }`. Returns one addon category (+ translations).
+#### `getAddonCategory` — **FORM POST** field `subcat_id=<id>`. Returns one addon category (+ translations).
 
 #### `addAddonCategory` — create/update an addon category
 ```json
@@ -405,7 +458,7 @@ multi-language name/description.
 ```
 `subcat_id` = 0 to create, or the id to update.
 
-#### `deleteAddonCategory` — `{ "subcat_id": <id> }`.
+#### `deleteAddonCategory` — **FORM POST** field `subcat_id=<id>`.
 
 **Addon (option) items** (`AR_subcategory_item`)
 
@@ -425,15 +478,15 @@ multi-language name/description.
 `id` = 0 to create, or the `sub_item_id` to update. `category` = addon-category ids this option
 belongs to.
 
-#### `getAddonItem` — `{ "id": <sub_item_id> }`. Returns one addon item (+ its categories, translations).
+#### `getAddonItem` — **FORM POST** field `id=<sub_item_id>`. Returns one addon item (+ its categories, translations).
 
-#### `deleteAddonItem` — `{ "id": <sub_item_id> }`.
+#### `deleteAddonItem` — **FORM POST** field `id=<sub_item_id>`.
 
-#### `setAddonItemAvailable` — `{ "id": <sub_item_id>, "active": "true" }` (`"true"`→publish, else pending).
+#### `setAddonItemAvailable` — **FORM POST** fields `id=<sub_item_id>`, `active=true` (`true`→publish, else pending).
 
 **Attaching addon groups to an item** (`AR_item_addon`)
 
-#### `getAddonlist` — `{ "id": "<item_token>" }`. Returns the addon groups attached to an item.
+#### `getAddonlist` — **FORM POST** field `id=<item_token>`. Returns the addon groups attached to an item.
 
 #### `itemAddonCreate` — attach/update an addon group on an item
 ```json
@@ -455,7 +508,7 @@ category to attach. `multi_option` = `one` (single choice) or `many` (multi). `r
 
 #### `getItemAddon` — `{ "item_uuid": "<item_token>", "id": <item_addon id> }`. Returns one attached addon group's config.
 
-#### `deleteItemAddon` — `{ "id": <item_addon id> }`. Detaches an addon group from the item.
+#### `deleteItemAddon` — **FORM POST** field `id=<item_addon id>`. Detaches an addon group from the item.
 
 **Item availability** (`AR_item_attributes`)
 

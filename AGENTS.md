@@ -157,5 +157,6 @@ and change log is [`CLAUDE.md`](CLAUDE.md) — append a dated entry there on eve
 - `backoffice/AGENTS.md` — admin / back-office application.
 - `themes/karenderia_v2/AGENTS.md` — front-end theme: storefront/customer views, CSS assets,
   and the `custom.css` redesign layer (light/dark theming).
+- `docs/AGENTS.md` — reference documentation, cross-linking, and generated documentation artifacts.
 
 `framework/` (vendored Yii) is owned by this root doc until it grows its own durable contract.

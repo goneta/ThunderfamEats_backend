@@ -3,6 +3,7 @@
 Reference doc for
 [`/protected/controllers/InterfaceController.php`](../protected/controllers/InterfaceController.php).
 Owning contract: [`protected/controllers/AGENTS.md`](../protected/controllers/AGENTS.md).
+External integration requests: [`external-api.md`](external-api.md).
 
 ## File purpose
 
@@ -20,6 +21,11 @@ customer app.
 - **Address book:** `getAddresses`, `saveClientAddress`, `deleteAddress`, `addressAtttibues`.
 - **Discovery / feed:** `CuisineList`, `getFeaturedMerchant`, `getMerchantFeed`,
   `getMerchantFeed2`, `getMerchantFeedAuth`, `searchAttributes`, `getBanner`.
+- **Cart and orders:** `getMerchantInfo`, `addCartItems`, `getCart`, `getCartCheckout`,
+  `updateCartItems`, `removeCartItem`, `clearCart`, `PlaceOrder`, `orderHistory`, and the
+  lowercase `orderdetails` action.
+- **Account integrations:** `getProfile`, `saveProfile`, `getAddresses`, `saveClientAddress`,
+  `MyPayments`, `getwalletbalance`, `getNotification`, `firebaseCustomToken`, and `aichat`.
 
 ## Architecture overview
 
@@ -97,3 +103,5 @@ avoid N+1 queries in merchant listing.
 - Routing/CSRF: [`front_main.php.md`](front_main.php.md)
 - Services: [`protected/components/AGENTS.md`](../protected/components/AGENTS.md)
 - Data: [`protected/models/AGENTS.md`](../protected/models/AGENTS.md)
+- Merchant API: [`InterfacemerchantController.php.md`](InterfacemerchantController.php.md)
+- External API contract and request examples: [`external-api.md`](external-api.md)
