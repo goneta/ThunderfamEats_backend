@@ -103,7 +103,7 @@ each area. Per-file docs: [`docs/README.md`](docs/README.md).
 
 ## Current work in progress
 
-- None open. See Change Log for the latest session.
+- Kiosk add-on integration is blocked pending a complete backend package from its author. The supplied v1.0.0 archive is missing runtime classes, schema, merchant management pages/actions, and Yii route registration. See [`docs/kiosk-addon-audit.md`](docs/kiosk-addon-audit.md).
 
 ## Pending tasks / Future roadmap
 
@@ -113,6 +113,7 @@ each area. Per-file docs: [`docs/README.md`](docs/README.md).
 - Expand automated tests beyond the CinetPay pure-logic runner and, ideally, add Composer-managed
   dependency metadata.
 - Consider Git LFS or a separate store for large media if any binaries must be versioned.
+- Obtain the corrected Kiosk backend add-on package and resume integration through the website's Addon Manager; do not install the current incomplete archive.
 
 ## Database changes
 
@@ -136,6 +137,27 @@ each area. Per-file docs: [`docs/README.md`](docs/README.md).
 ---
 
 ## Change Log
+
+### 2026-12-10 — Audit Kiosk add-on against Addon Manager
+
+**What changed and why**
+- Audited the supplied Kiosk backend ZIP and documentation against the website's Addon Manager, Yii module configuration, current order model, and existing module boundaries.
+- Recorded the exact import contract and blocking package gaps in [`docs/kiosk-addon-audit.md`](docs/kiosk-addon-audit.md) so the add-on is not mistaken for a ready-to-install module.
+
+**Files modified**
+- `docs/kiosk-addon-audit.md` (added)
+- `docs/README.md`
+- `CLAUDE.md`
+
+**Architecture / security decisions**
+- Preserve the website Addon Manager as the installation mechanism. Do not manually extract the module or add partial module registration that would expose failing routes.
+- No PHP application code, database schema, `st_tags`, `st_services`, `st_services_fee`, or payment behavior was changed.
+
+**Verification / remaining work**
+- Confirmed the archive folder/manifest/versioned SQL shape matches the manager's expected package layout, but its SQL only registers the add-on.
+- Confirmed required kiosk classes/device schema are absent and the `kiosk` Yii module is not declared in the front configuration; merchant settings/device/banner management is also absent from the backend archive.
+- No add-on was installed and no database changes were made. The repository has no configured test database for a module runtime check.
+- Next: obtain a complete corrected backend package from the author, then re-audit and install it through Addon Manager in a backed-up non-production environment.
 
 ### 2026-07-27 — CinetPay "Mobile Money" payment gateway (Orange/MTN/Moov/Wave)
 
@@ -769,6 +791,41 @@ education→School · takeaway→Takeaway.
 - Suggested next step: verify `getMerchant` with an existing UUID and an unknown UUID on staging;
   confirm success returns the documented object and the missing UUID returns the normal error
   envelope.
+
+### 2026-12-10 — Build installable Kiosk Addon Manager package
+
+**What changed and why**
+- Completed the Kiosk backend compatibility work after confirming the supplied vendor archive
+  omitted runtime classes, database schema, merchant setup screens, and front-app route
+  registration needed by this repository.
+- Added `addons/kiosk/` as the maintained package source and generated
+  `addons/kiosk/release/kiosk.zip` for upload through Back Office → Addon Manager.
+- Added version `1.0.1` fresh-install and upgrade SQL for device, settings, and banner storage,
+  order/device association, and merchant navigation entries.
+- Added merchant-scoped settings, device registration/reset/enable, and banner management code
+  and classic theme forms. Pairing tokens are random and stored as hashes.
+- Front app configuration conditionally enables the Kiosk module once the Addon Manager installs
+  it, adds the KioskMobile API route, and exempts the token-authenticated API route prefixes from
+  CSRF. Addon Manager now flushes app cache after a successful installation.
+- Kept merchant tags separate from merchant services and service fees; Kiosk order types use
+  `CServices` and the existing service table.
+
+**Files added / modified**
+- Added package source and deployment files under `addons/kiosk/`, including the built
+  `addons/kiosk/release/kiosk.zip` and its archive contract checker.
+- Modified `protected/config/front_main.php` and
+  `backoffice/protected/controllers/AddonController.php`.
+- Updated `backoffice/AGENTS.md`, `docs/README.md`, `docs/front_main.php.md`, and
+  `docs/kiosk-addon-audit.md`; added `docs/AddonController.php.md`.
+
+**Verification and remaining work**
+- PHP lint passed for all Kiosk source/deployment PHP files and both integration PHP files.
+- Rebuilt the outer package and verified its manifest, SQL names/tokens, nested merchant backend
+  archive, dashboard view archive, and absence of known local credential/database artifacts.
+- The archive has not been imported into any database. Run the documented pairing, settings,
+  merchant isolation, menu, cart, order, payment, and banner checks after importing through
+  Addon Manager into a backed-up non-production environment.
+- No commit or push was requested in this session.
 
 ### 2026-12-07 — Default both web apps to production-safe debug mode
 

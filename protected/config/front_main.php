@@ -47,7 +47,7 @@ return array(
 		'ext.YiiMailer.YiiMailer'
 	),
 	
-	'modules'=>array(
+	'modules'=>array_merge(array(
         'cod'=>array(),
         'ocr'=>array(),
         'paypal'=>array(),
@@ -109,7 +109,8 @@ return array(
 		'mpgs'=>array(),
 		'touchpay'=>array(),
 		'cinetpay'=>array(),
-    ),
+	    ), is_file($modules_dir.DIRECTORY_SEPARATOR.'kiosk'.DIRECTORY_SEPARATOR.'KioskModule.php')
+		? array('kiosk'=>array()) : array()),
 
 	'defaultController'=>'store',
 	
@@ -153,6 +154,8 @@ return array(
             'enableCookieValidation'=>true,
             'noCsrfValidationRoutes'=>array(				
                 'stripe/webhooks',
+				'kiosk/api/*',
+				'kiosk/v1/api/*',
 				'app/*',
 				'partnerapi/*',
 				'pv1/*',
@@ -273,6 +276,7 @@ return array(
 			'showScriptName'=>false,
 			'caseSensitive'=>false,
 			'rules'=>array(
+				'kiosk/api/v1/<action:\\w+>' => 'kiosk/v1/api/<action>',
 			    array(
 			        'class' => 'application.components.CustomUrlRule',
 			        'connectionID' => 'db',

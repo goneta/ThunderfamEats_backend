@@ -131,6 +131,9 @@ class AddonController extends CommonController
                                 }
                             }
                         }
+                        // Add-on SQL and extracted PHP can add tables, routes, and merchant-menu
+                        // entries. Drop cached schema/menu data so the next request sees them.
+                        Yii::app()->cache->flush();
                         $this->redirect(Yii::app()->createUrl("/addon/manager"));
                     } else $error = t("File not found {{file}}",['{{file}}'=>$sqlupdate]);
                 } else $error = t("File not found {{file}}",['{{file}}'=>$package]);

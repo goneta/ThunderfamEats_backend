@@ -43,11 +43,16 @@ Contract from the root `AGENTS.md`.
   app's module `filesupdate/*.sql`. Record them in [`CLAUDE.md`](../CLAUDE.md).
 - Do not edit vendored `vendor/` / `extensions/` third-party code.
 - No real credentials in `backend_main.php`; gateway keys live per-merchant in the DB.
+- Add-on packages are installed through **Back Office → Addon Manager**. Keep module root/ZIP
+  naming, `package.json`, versioned SQL, and manifest extraction destinations aligned with the
+  installer. See [`docs/kiosk-addon-audit.md`](../docs/kiosk-addon-audit.md).
 
 ## Do-not-touch-blindly
 
 - `backend_main.php` — wires the entire admin app (DB, modules, routes).
 - `protected/migrations/` — applied migrations are historical; add new ones, don't rewrite.
+- `protected/controllers/AddonController.php` — install paths, SQL execution, archive extraction,
+  and cache flush affect all add-ons; understand the manager contract before editing.
 
 ## Verification
 

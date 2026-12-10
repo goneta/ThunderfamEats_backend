@@ -1,0 +1,18 @@
+{
+  "name": "Karenderia Restaurant Self-Ordering Kiosk App",
+  "version": "1.0.1",
+  "uuid": "gDQkncxxtMlwL2DZhJR4lExlRRgQMoik1pt+50Y+VEbgvQ0pGQhMXFsD3kykdjYnlE7OWzfk768HyLF/GHfup6xbMTH3E0iJl3wLMZA=",
+  "image": "kiosk.png",
+  "file": [
+    {
+      "action": "extract",
+      "file": "deploy/backoffice-protected.zip",
+      "to": "backoffice/protected"
+    },
+    {
+      "action": "extract",
+      "file": "deploy/backoffice-themes.zip",
+      "to": "backoffice/themes"
+    }
+  ]
+}

@@ -44,6 +44,7 @@ service-account*.json
 karenderia.sql
 # Keep versioned per-module schema installers (see negations below)
 !protected/modules/**/filesupdate/*.sql
+!addons/**/filesupdate/*.sql
 
 # -----------------------------------------------------------------------------
 # 3. User-uploaded content (large binary media, not source; 400 MB+)

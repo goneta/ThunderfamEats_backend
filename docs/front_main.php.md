@@ -16,6 +16,8 @@ CSRF policy and the database connection.
 - Preload the Yii `RedisHelper` and import model/component/controller/vendor/extension
   namespaces (`application.*`, `backend.*`).
 - Register ~60 payment gateway + feature **modules**.
+- Conditionally register the Kiosk add-on when `protected/modules/kiosk/KioskModule.php` exists;
+  its presence is managed by the Addon Manager package.
 - Configure **components**:
   - `cache` — `CRedisCache` when `RedisHelper::isRedisAvailable()`, else `CFileCache`.
   - `messages` — DB-backed translations (`CDbMessageSource`).
@@ -49,10 +51,13 @@ Defines the single shared `db` connection (table prefix `st_`). No queries itsel
 
 - URL format is `path`; most traffic maps via `<controller>/<action>` rules and the DB-backed
   `CustomUrlRule` (SEO slugs for restaurants/offers/pages).
+- `/kiosk/api/v1/<action>` routes to `kiosk/v1/api/<action>` for KioskMobile compatibility.
 - **CSRF-exempt route prefixes** live in `request.noCsrfValidationRoutes` — every mobile API
   and payment webhook (`interface/*`, `pv1/*`, `payv1/*`, `driver/*`, `chatapi/*`,
   `stripe/webhooks`, `paypal/api*`, `touchpay/*`, etc.). **Add new API/webhook prefixes here**
   or requests will be rejected.
+- `kiosk/api/*` and `kiosk/v1/api/*` are exempt for the Kiosk device API; device actions must
+  enforce signed-token and device/merchant ownership checks.
 
 ## Inputs / Outputs
 
@@ -86,7 +91,8 @@ Redis cache when available; schema caching (60s) reduces metadata queries.
 
 ## Future improvements
 
-- Externalize the module list / timezone per environment.
+- Externalize the module list / timezone per environment and add an automated module-route
+  smoke check after Addon Manager installations.
 
 ## Related files
 
@@ -94,3 +100,5 @@ Redis cache when available; schema caching (60s) reduces metadata queries.
   [`params.php.md`](params.php.md)
 - [`protected/controllers/AGENTS.md`](../protected/controllers/AGENTS.md) (routes reference this)
 - [`protected/modules/AGENTS.md`](../protected/modules/AGENTS.md) (module registration)
+- [`kiosk-addon-audit.md`](kiosk-addon-audit.md) (Kiosk package contract and validation status)
+- [`AddonController.php.md`](AddonController.php.md) (installer behavior)
