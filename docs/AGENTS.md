@@ -54,4 +54,5 @@ alongside the Markdown source that is authoritative.
 - [`ThunderfamEats-External-API.pdf`](ThunderfamEats-External-API.pdf) — printable API hand-off.
 - [`InterfaceController.php.md`](InterfaceController.php.md) — customer API controller reference.
 - [`InterfacemerchantController.php.md`](InterfacemerchantController.php.md) — merchant API controller reference.
+- [`tableorder-addon.md`](tableorder-addon.md) — Smart Table Ordering add-on integration and install guide.
 - [`../CLAUDE.md`](../CLAUDE.md) — append-only engineering journal.

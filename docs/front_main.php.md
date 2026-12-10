@@ -18,6 +18,8 @@ CSRF policy and the database connection.
 - Register ~60 payment gateway + feature **modules**.
 - Conditionally register the Kiosk add-on when `protected/modules/kiosk/KioskModule.php` exists;
   its presence is managed by the Addon Manager package.
+- Conditionally register Smart Table Ordering when
+  `protected/modules/tableorder/TableorderModule.php` exists.
 - Configure **components**:
   - `cache` — `CRedisCache` when `RedisHelper::isRedisAvailable()`, else `CFileCache`.
   - `messages` — DB-backed translations (`CDbMessageSource`).
@@ -52,12 +54,16 @@ Defines the single shared `db` connection (table prefix `st_`). No queries itsel
 - URL format is `path`; most traffic maps via `<controller>/<action>` rules and the DB-backed
   `CustomUrlRule` (SEO slugs for restaurants/offers/pages).
 - `/kiosk/api/v1/<action>` routes to `kiosk/v1/api/<action>` for KioskMobile compatibility.
+- `/tableorder/api/v1/<action>` routes to `tableorder/v1/api/<action>` as declared by the
+  table-order module's web client.
 - **CSRF-exempt route prefixes** live in `request.noCsrfValidationRoutes` — every mobile API
   and payment webhook (`interface/*`, `pv1/*`, `payv1/*`, `driver/*`, `chatapi/*`,
   `stripe/webhooks`, `paypal/api*`, `touchpay/*`, etc.). **Add new API/webhook prefixes here**
   or requests will be rejected.
 - `kiosk/api/*` and `kiosk/v1/api/*` are exempt for the Kiosk device API; device actions must
   enforce signed-token and device/merchant ownership checks.
+- `tableorder/api/*` and `tableorder/v1/api/*` are exempt for the module JSON API, which checks
+  the configured JWT key and table/customer session tokens in its API base controller.
 
 ## Inputs / Outputs
 
@@ -102,3 +108,4 @@ Redis cache when available; schema caching (60s) reduces metadata queries.
 - [`protected/modules/AGENTS.md`](../protected/modules/AGENTS.md) (module registration)
 - [`kiosk-addon-audit.md`](kiosk-addon-audit.md) (Kiosk package contract and validation status)
 - [`AddonController.php.md`](AddonController.php.md) (installer behavior)
+- [`tableorder-addon.md`](tableorder-addon.md) (Smart Table Ordering package and route contract)

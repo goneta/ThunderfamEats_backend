@@ -34,7 +34,9 @@ root boots it via `config/front_main.php`.
 6. **Commands** (`commands/`) — Yii console commands: the `processjobs` queue worker and
    scheduled cron tasks. See `commands/AGENTS.md`.
 7. **Modules** (`modules/`) — payment gateways and packaged feature add-ons (Mobile apps,
-   driver, kitchen, POS). See `modules/AGENTS.md`.
+   driver, kitchen, POS). Addon Manager modules can be conditionally registered by
+   `front_main.php` when their extracted module entry file exists. See `modules/AGENTS.md` and
+   [`/addons/AGENTS.md`](../addons/AGENTS.md).
 8. **Extensions / vendor** (`extensions/`, `vendor/`) — third-party libraries (SendGrid,
    Mailgun, Google API client, Firebase PHP SDK, JWT, Razorpay SDK). Vendored, no Composer
    at root; treat as read-only.
@@ -51,6 +53,9 @@ root boots it via `config/front_main.php`.
 - **CSRF:** web forms are CSRF-validated; API and webhook route prefixes are exempt via
   `noCsrfValidationRoutes` in `config/front_main.php`. Any new API/webhook route must be
   added there, and webhooks must verify provider signatures themselves.
+- **Addon modules:** modules imported through Addon Manager require a matching front-app
+  registration and URL rules. Exempt only their API route prefixes from CSRF, and ensure the
+  module's own token/session checks protect state-changing actions.
 - **DB access:** prefer `AR_*` ActiveRecord; raw SQL must use `q()` / parameter binding
   (never string-concatenate user input). Table prefix is `st_` (`DB_PREFIX`).
 - **Async:** long or side-effectful work (emails, push, printing, refunds, status fan-out)

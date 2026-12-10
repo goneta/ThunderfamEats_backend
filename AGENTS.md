@@ -117,6 +117,7 @@ It serves three surfaces from one codebase:
 - `protected/` — the front/API application (controllers, models, components, jobs,
   commands, modules, config). Owns most business logic. See `protected/AGENTS.md`.
 - `backoffice/` — the admin/back-office Yii application. See `backoffice/AGENTS.md`.
+- `addons/` — maintained source and package builders for modules imported through Addon Manager.
 - `framework/` — bundled Yii 1.1 framework. **Do not edit**; treat as vendored runtime.
 - `themes/karenderia_v2/` — front-end theme (views + assets) rendered by `protected/`.
 - `assets/`, `backoffice/assets/` — published web assets. Hashed subfolders are generated
@@ -155,6 +156,7 @@ and change log is [`CLAUDE.md`](CLAUDE.md) — append a dated entry there on eve
 - `protected/AGENTS.md` — front/API application: controllers, models, components, jobs,
   commands, modules, config. Owns the bulk of business logic.
 - `backoffice/AGENTS.md` — admin / back-office application.
+- `addons/AGENTS.md` — installable add-on source and package contracts.
 - `themes/karenderia_v2/AGENTS.md` — front-end theme: storefront/customer views, CSS assets,
   and the `custom.css` redesign layer (light/dark theming).
 - `docs/AGENTS.md` — reference documentation, cross-linking, and generated documentation artifacts.

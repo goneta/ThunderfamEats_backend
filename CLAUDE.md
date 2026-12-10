@@ -827,6 +827,67 @@ education→School · takeaway→Takeaway.
   Addon Manager into a backed-up non-production environment.
 - No commit or push was requested in this session.
 
+### 2026-12-10 — Package Menu Clone for Addon Manager
+
+**What changed and why**
+- Added a maintained Menu Clone package source under `addons/menuclone/` and a generated
+  `release/MenuCloneModules.zip` whose filename and internal root match the Addon Manager's
+  extraction convention.
+- Preserved the repo's already-installed component/controller implementation in the package;
+  the controller omits three vendor debug log lines found in the Downloads copy.
+- Kept manifest deployment targets at `protected/components/CScrapmenu.php` and
+  `protected/controllers/ScrapmenuController.php`, which match the existing application files.
+- Removed trailing `COMMIT` statements from the fresh-install/update SQL so each migration is a
+  single statement, matching the Addon Manager's `CDbCommand::query()` execution behavior.
+- Added package build and archive contract scripts, plus DOX contracts and reference docs. The
+  package builder excludes repository-only `AGENTS.md` from the installed module.
+
+**Files added / modified**
+- Added `addons/menuclone/` package source, SQL, banner image, build/check scripts, and DOX files.
+- Added `docs/menuclone-addon.md`, `docs/CScrapmenu.php.md`, and
+  `docs/ScrapmenuController.php.md`; updated `docs/README.md` and root/addons DOX indexes.
+- Updated this journal.
+
+**Verification and remaining work**
+- PHP lint passed for the two packaged PHP files.
+- Built `MenuCloneModules.zip` and verified the inner root, manifest version/copy targets,
+  required image and migration paths, and absence of common secret/config filenames.
+- Confirmed versioned SQL files are allowed by `.gitignore` and the packaged controller is the
+  repository's sanitized copy.
+- A staging install and actual merchant/menu clone run remain necessary; no database was changed.
+
+### 2026-12-10 — Package Smart Table Ordering for Addon Manager
+
+**What changed and why**
+- Added the vendor Table Order module as an Addon Manager package at
+  `addons/tableorder/release/tableorder.zip`, preserving the required `tableorder/` archive root
+  and vendor UUID/version.
+- Read the vendor manual and checked its paths against the Addon Manager and this repository.
+- Added conditional front-app module registration after extraction, an explicit rewrite from the
+  module's `/tableorder/api/v1/<action>` URL to its Yii `tableorder/v1/api/<action>` controller,
+  and the corresponding CSRF-exempt API prefixes.
+- Fixed module-relative dependency includes: JWT autoload now uses the existing back-office
+  vendor library through `backend_webroot`; `get-cart.php` now resolves to the core file under
+  `protected/models` through Yii's `application.models` alias.
+- Rewrote the fresh/update migration scripts as single SQL statements for the Addon Manager
+  execution contract; they only register/version the add-on and do not create feature tables.
+- Added package builder/verifier and DOX/reference documentation. The user manual documents QR
+  table sessions, host/guest orders, bill requests, payments, and order completion.
+
+**Files added / modified**
+- Added source, package scripts, generated archive, and instructions under `addons/tableorder/`.
+- Modified `protected/config/front_main.php`, `protected/AGENTS.md`, `addons/AGENTS.md`,
+  `docs/AGENTS.md`, `docs/README.md`, and `docs/front_main.php.md`.
+- Added `docs/tableorder-addon.md` and updated this journal.
+
+**Verification and remaining work**
+- PHP lint passed for the changed module source files.
+- The Addon Manager archive check passed for root/manifest/version, migration files, module
+  entry/API/controller/assets, and absence of common local-secret files and vendor manual files.
+- Confirmed `get-cart.php` and the PHP-JWT autoloader exist at the aliased application paths.
+- No database was changed. Import into a backed-up staging environment and test QR sessions,
+  host/guest joins, cart/order, bill, payment, and merchant order completion before production.
+
 ### 2026-12-07 — Default both web apps to production-safe debug mode
 
 **What changed and why**

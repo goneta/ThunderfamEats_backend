@@ -27,3 +27,5 @@ Follow the child add-on contract and run its package checks before delivery.
 ## Child DOX Index
 
 - [`kiosk/AGENTS.md`](kiosk/AGENTS.md) — Kiosk backend package and installation contract.
+- [`menuclone/AGENTS.md`](menuclone/AGENTS.md) — Menu Clone Addon Manager package.
+- [`tableorder/AGENTS.md`](tableorder/AGENTS.md) — Smart Table Ordering module package.

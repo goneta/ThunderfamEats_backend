@@ -50,6 +50,11 @@ HTTP ─▶ index.php ─▶ front_main.php ─▶ Controller ─▶ Component (
 - [`external-api.md`](external-api.md) — external integration guide (`interface/*` customer +
   `interfacemerchant/*` merchant APIs): auth, conventions, per-endpoint request bodies
 - [`kiosk-addon-audit.md`](kiosk-addon-audit.md) — Addon Manager contract, completed package status, and remaining runtime verification
+- [`menuclone-addon.md`](menuclone-addon.md) — Menu Clone package contract, cron endpoint, and install workflow
+- [`tableorder-addon.md`](tableorder-addon.md) — Smart Table Ordering install contract, API routing, and vendor-manual workflow
+- [`../addons/tableorder/README.md`](../addons/tableorder/README.md) — Table Order package build and import instructions
+- [`CScrapmenu.php.md`](CScrapmenu.php.md) — single-item duplication helper
+- [`ScrapmenuController.php.md`](ScrapmenuController.php.md) — merchant catalog duplication endpoint
 - [`AddonController.php.md`](AddonController.php.md) — Addon Manager upload, migration, extraction, and cache lifecycle
 - [`../addons/kiosk/README.md`](../addons/kiosk/README.md) — build and install guide for the Kiosk add-on package
 - [`ThunderfamEats-External-API.pdf`](ThunderfamEats-External-API.pdf) — printable TqrPay request reference

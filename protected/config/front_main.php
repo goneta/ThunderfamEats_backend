@@ -19,6 +19,14 @@ $modules_dir = dirname(dirname(dirname(__FILE__))).DIRECTORY_SEPARATOR.'protecte
 
 require_once $backend."/components/RedisHelper.php";
 
+$installed_addon_modules = array();
+if (is_file($modules_dir.DIRECTORY_SEPARATOR.'kiosk'.DIRECTORY_SEPARATOR.'KioskModule.php')) {
+	$installed_addon_modules['kiosk'] = array();
+}
+if (is_file($modules_dir.DIRECTORY_SEPARATOR.'tableorder'.DIRECTORY_SEPARATOR.'TableorderModule.php')) {
+	$installed_addon_modules['tableorder'] = array();
+}
+
 return array(
 	'basePath'=>dirname(__FILE__).DIRECTORY_SEPARATOR.'..',
 	'name'=>'Karenderia Multiple Restaurant',
@@ -109,8 +117,7 @@ return array(
 		'mpgs'=>array(),
 		'touchpay'=>array(),
 		'cinetpay'=>array(),
-	    ), is_file($modules_dir.DIRECTORY_SEPARATOR.'kiosk'.DIRECTORY_SEPARATOR.'KioskModule.php')
-		? array('kiosk'=>array()) : array()),
+	), $installed_addon_modules),
 
 	'defaultController'=>'store',
 	
@@ -156,6 +163,8 @@ return array(
                 'stripe/webhooks',
 				'kiosk/api/*',
 				'kiosk/v1/api/*',
+				'tableorder/api/*',
+				'tableorder/v1/api/*',
 				'app/*',
 				'partnerapi/*',
 				'pv1/*',
@@ -277,6 +286,7 @@ return array(
 			'caseSensitive'=>false,
 			'rules'=>array(
 				'kiosk/api/v1/<action:\\w+>' => 'kiosk/v1/api/<action>',
+				'tableorder/api/v1/<action:\\w+>' => 'tableorder/v1/api/<action>',
 			    array(
 			        'class' => 'application.components.CustomUrlRule',
 			        'connectionID' => 'db',
